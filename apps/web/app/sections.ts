@@ -20,12 +20,6 @@ export const sections = [
       photo: "/details/about.jpg",
     },
     {
-      slug: "sports",
-      title: "Sports",
-      image: "/wedges/sports.jpg",
-      photo: "/details/sports.jpg",
-    },
-    {
       slug: "interests",
       title: "Interests",
       image: "/wedges/interests.jpg",
@@ -50,12 +44,6 @@ export const sections = [
       title: "Projects",
       image: "/wedges/projects.png",
       photo: "/details/projects.png",
-    },
-    {
-      slug: "contact",
-      title: "Contact",
-      image: "/wedges/contact.jpg",
-      photo: "/details/contact.jpg",
     },
   ],
 ] as const satisfies readonly [readonly Section[], readonly Section[]];
