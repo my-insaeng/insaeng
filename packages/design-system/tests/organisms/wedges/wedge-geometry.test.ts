@@ -282,27 +282,30 @@ describe("wedgeGeometry", () => {
     });
   });
 
+  const bare = (o: WedgeOrientation, n: number) => ({
+    ...base[o],
+    wedgesPerSide: n,
+    spread: 1,
+    avatarRadius: 0,
+    centerGap: 0,
+    relatedGap: 0,
+    cornerRadius: 0,
+  });
+
+  const area = (path: string) => {
+    const pts = points(path);
+    return Math.abs(
+      pts.reduce((sum, a, i) => {
+        const b = pts[(i + 1) % pts.length];
+        return sum + a.x * b.y - b.x * a.y;
+      }, 0) / 2,
+    );
+  };
+
   it.each(
     orientations.flatMap((o) => counts.map((n) => [o, n] as const)),
   )("gives %s wedges an equal share of the side at n=%i", (o, n) => {
-    const options = {
-      ...base[o],
-      wedgesPerSide: n,
-      spread: 1,
-      avatarRadius: 0,
-      centerGap: 0,
-      relatedGap: 0,
-      cornerRadius: 0,
-    };
-    const area = (path: string) => {
-      const pts = points(path);
-      return Math.abs(
-        pts.reduce((sum, a, i) => {
-          const b = pts[(i + 1) % pts.length];
-          return sum + a.x * b.y - b.x * a.y;
-        }, 0) / 2,
-      );
-    };
+    const options = bare(o, n);
     const share = (options.width * options.height) / 2 / n;
     for (const side of wedgeGeometry(options).sides) {
       expect(side.wedges).toHaveLength(n);
@@ -310,6 +313,23 @@ describe("wedgeGeometry", () => {
         expect(area(path)).toBeCloseTo(share, -1);
       }
     }
+  });
+
+  it.each(orientations)("splits %s sides by weight", (o) => {
+    const weights = [0.31, 0.38, 0.31];
+    const options = { ...bare(o, 3), weights };
+    const half = (options.width * options.height) / 2;
+    for (const side of wedgeGeometry(options).sides) {
+      side.wedges.forEach(({ path }, i) => {
+        expect(area(path)).toBeCloseTo(half * weights[i], -1);
+      });
+    }
+  });
+
+  it.each([0, -1, Number.NaN])("rejects weight %s", (weight) => {
+    expect(() =>
+      wedgeGeometry({ ...base.row, wedgesPerSide: 3, weights: [1, weight, 1] }),
+    ).toThrow(RangeError);
   });
 
   it("orders wedges from the start of the outer edge", () => {

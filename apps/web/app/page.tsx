@@ -32,6 +32,7 @@ const row: WedgesLayout = {
   avatarRadius: 192,
   slotInset: 24,
   wobble: lgWobble,
+  weights: [0.31, 0.38, 0.31],
 };
 const column: WedgesLayout = {
   ...shared,

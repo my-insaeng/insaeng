@@ -16,6 +16,7 @@ export type WedgeGeometryOptions = {
   spread: number;
   slotInset: number;
   wobble?: WedgeWobble;
+  weights?: readonly number[];
   expansion?: readonly [readonly number[], readonly number[]];
 };
 
@@ -501,6 +502,7 @@ export function wedgeGeometry({
   spread,
   slotInset,
   wobble,
+  weights,
   expansion,
 }: WedgeGeometryOptions): WedgeGeometry {
   if (!Number.isInteger(wedgesPerSide) || wedgesPerSide < 1) {
@@ -508,6 +510,9 @@ export function wedgeGeometry({
   }
   if (!(spread > 0 && spread <= 1)) {
     throw new RangeError("spread must be in (0, 1]");
+  }
+  if (weights?.some((w) => !(w > 0))) {
+    throw new RangeError("weights must be positive");
   }
   if (!(slotInset >= 0)) {
     throw new RangeError("slotInset must be non-negative");
@@ -527,10 +532,15 @@ export function wedgeGeometry({
     const top = (E * S) / 2;
     return area < top ? (-S * S * E) / (2 * area) : -S + (2 * (area - top)) / E;
   };
-  const hits = Array.from(
-    { length: wedgesPerSide - 1 },
-    (_, k) => spread * edgeHit((k + 1) / wedgesPerSide),
+  const shares = Array.from(
+    { length: wedgesPerSide },
+    (_, i) => weights?.[i] ?? 1,
   );
+  const total = shares.reduce((sum, w) => sum + w, 0);
+  const hits = shares
+    .slice(0, -1)
+    .map((_, k) => shares.slice(0, k + 1).reduce((sum, w) => sum + w, 0))
+    .map((before) => spread * edgeHit(before / total));
   const phis = [0, ...hits.map((y) => Math.atan2(E, -y)), Math.PI];
   const box = (d: number) => [
     point(-E + d, -S + d),
