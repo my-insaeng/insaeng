@@ -521,14 +521,16 @@ export function wedgeGeometry({
   const outer = cutRadius + ring.amplitude;
   const fits = cutRadius + cornerRadius < Math.min(E, S);
 
-  const hits =
-    wedgesPerSide === 2
-      ? [0]
-      : Array.from(
-          { length: wedgesPerSide - 1 },
-          (_, k) =>
-            -spread * S + (k * 2 * spread * S) / (wedgesPerSide - 2),
-        );
+  const edgeHit = (share: number): number => {
+    if (share > 0.5) return -edgeHit(1 - share);
+    const area = share * 2 * E * S;
+    const top = (E * S) / 2;
+    return area < top ? (-S * S * E) / (2 * area) : -S + (2 * (area - top)) / E;
+  };
+  const hits = Array.from(
+    { length: wedgesPerSide - 1 },
+    (_, k) => spread * edgeHit((k + 1) / wedgesPerSide),
+  );
   const phis = [0, ...hits.map((y) => Math.atan2(E, -y)), Math.PI];
   const box = (d: number) => [
     point(-E + d, -S + d),

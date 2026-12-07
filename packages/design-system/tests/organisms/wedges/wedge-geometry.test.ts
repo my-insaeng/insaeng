@@ -282,6 +282,36 @@ describe("wedgeGeometry", () => {
     });
   });
 
+  it.each(
+    orientations.flatMap((o) => counts.map((n) => [o, n] as const)),
+  )("gives %s wedges an equal share of the side at n=%i", (o, n) => {
+    const options = {
+      ...base[o],
+      wedgesPerSide: n,
+      spread: 1,
+      avatarRadius: 0,
+      centerGap: 0,
+      relatedGap: 0,
+      cornerRadius: 0,
+    };
+    const area = (path: string) => {
+      const pts = points(path);
+      return Math.abs(
+        pts.reduce((sum, a, i) => {
+          const b = pts[(i + 1) % pts.length];
+          return sum + a.x * b.y - b.x * a.y;
+        }, 0) / 2,
+      );
+    };
+    const share = (options.width * options.height) / 2 / n;
+    for (const side of wedgeGeometry(options).sides) {
+      expect(side.wedges).toHaveLength(n);
+      for (const { path } of side.wedges) {
+        expect(area(path)).toBeCloseTo(share, -1);
+      }
+    }
+  });
+
   it("orders wedges from the start of the outer edge", () => {
     for (const o of orientations) {
       const geometry = wedgeGeometry({ ...base[o], wedgesPerSide: 4 });
